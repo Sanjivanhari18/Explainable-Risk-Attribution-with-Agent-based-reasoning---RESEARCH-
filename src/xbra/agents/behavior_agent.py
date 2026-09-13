@@ -277,10 +277,10 @@ def _load_population_baseline() -> Dict[str, float]:
 
 
 def _quick_load_profile(investor_id: str) -> InvestorProfile:
-    from src.xbra.data.registry import DataRegistry
     from src.xbra.ingestion.loaders import load_from_parquet
     from config.settings import SYNTHETIC_DIR
-    return load_from_parquet(investor_id, SYNTHETIC_DIR / "trades.parquet")
+    profile, _ = load_from_parquet(investor_id, SYNTHETIC_DIR / "trades.parquet")
+    return profile
 
 
 # ---------------------------------------------------------------------------

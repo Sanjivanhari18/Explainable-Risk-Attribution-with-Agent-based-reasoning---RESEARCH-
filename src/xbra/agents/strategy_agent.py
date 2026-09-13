@@ -99,7 +99,7 @@ def train_or_load_kmeans():
     rows = []
     for inv_id in gt["investor_id"].tolist():
         try:
-            profile = load_from_parquet(inv_id, SYNTHETIC_DIR / "trades.parquet")
+            profile, _ = load_from_parquet(inv_id, SYNTHETIC_DIR / "trades.parquet")
             trades  = [t.model_dump() for t in profile.trades]
             feat    = extract_strategy_features(trades)
             feat["investor_id"] = inv_id

@@ -1,0 +1,6 @@
+condition,macro_f1,n_investors,runtime_sec
+full_pipeline,1.0,60,0.0
+no_behavior,0.0,60,908.4
+no_market,0.0,60,4.3
+no_strategy,0.0,60,1025.7
+monolithic_xgb,0.95,60,11.1

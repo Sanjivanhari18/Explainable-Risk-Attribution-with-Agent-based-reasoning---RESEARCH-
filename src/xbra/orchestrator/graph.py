@@ -117,6 +117,9 @@ def build_graph():
 
 def run_pipeline(investor_id: str, user_query: str | None = None) -> dict[str, Any]:
     """Run the full XBRA pipeline for one investor. Returns final state dict."""
+    import time
+    from src.xbra.utils.sqlite_logger import log_call
+
     graph = build_graph()
     initial_state: XBRAStateDict = {
         "investor_id": investor_id,
@@ -124,4 +127,15 @@ def run_pipeline(investor_id: str, user_query: str | None = None) -> dict[str, A
         "errors":      [],
         "stage":       "init",
     }
-    return graph.invoke(initial_state)
+    t0 = time.perf_counter()
+    result = graph.invoke(initial_state)
+    duration_ms = (time.perf_counter() - t0) * 1000
+    log_call(
+        "full_pipeline",
+        investor_id=investor_id,
+        stage="done",
+        duration_ms=duration_ms,
+        success=not bool(result.get("errors")),
+        outputs={"stage": result.get("stage", ""), "errors": result.get("errors", [])},
+    )
+    return result

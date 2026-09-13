@@ -23,10 +23,29 @@ SHAP_BIAS_MAP: List[Tuple[str, str, str]] = [
 
 
 def compute_shap_values(model, X: pd.DataFrame) -> np.ndarray:
+    """Return SHAP values as (n_samples, n_features) mean-abs across classes."""
     try:
         import shap
-        explainer = shap.TreeExplainer(model)
-        return explainer.shap_values(X)
+        import xgboost as xgb
+        n_samples, n_features = X.shape
+        if isinstance(model, xgb.Booster):
+            dmat = xgb.DMatrix(X.values, feature_names=list(X.columns))
+            explainer = shap.TreeExplainer(model)
+            sv = explainer.shap_values(dmat)
+        else:
+            explainer = shap.TreeExplainer(model)
+            sv = explainer.shap_values(X)
+        sv = np.array(sv)
+        # Normalise to (n_samples, n_features) regardless of shap/version quirks
+        if sv.ndim == 3:
+            # (n_classes, n_samples, n_features) or (n_samples, n_features, n_classes)
+            if sv.shape[0] != n_samples:
+                sv = sv.transpose(1, 2, 0)   # → (n_samples, n_features, n_classes)
+            sv = np.abs(sv).mean(axis=-1)    # → (n_samples, n_features)
+        elif sv.ndim == 2 and sv.shape != (n_samples, n_features):
+            # (n_features, n_classes) for single sample
+            sv = np.abs(sv).mean(axis=1).reshape(n_samples, n_features)
+        return sv
     except Exception:
         return np.zeros(X.shape)
 
@@ -84,7 +103,7 @@ def check_shap_stability(
         window_trades = trades_df[
             (trades_df["exit_date"] >= cursor) & (trades_df["exit_date"] < window_end)
         ]
-        if len(window_trades) < 5:
+        if len(window_trades) < 3:
             cursor = window_end
             continue
 

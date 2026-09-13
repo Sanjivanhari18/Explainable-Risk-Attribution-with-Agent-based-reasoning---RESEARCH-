@@ -1,0 +1,5 @@
+bias,mean_top3_fraction,pct_stable_investors,n_investors
+overconfidence,0.633,0.3,60
+loss_aversion,0.55,0.0,60
+disposition,0.0,0.0,60
+herding,0.0,0.0,60

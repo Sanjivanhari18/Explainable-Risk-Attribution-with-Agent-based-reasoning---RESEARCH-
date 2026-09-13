@@ -80,7 +80,7 @@ XGBOOST_PARAMS = {
     "random_state": RANDOM_SEED,
 }
 SHAP_STABILITY_THRESHOLD = 0.80   # bias reported only if consistent in ≥80% rolling windows
-ROLLING_WINDOW_DAYS = 30
+ROLLING_WINDOW_DAYS = 90
 
 # ---------------------------------------------------------------------------
 # Clustering (Strategy Agent + Signal Fusion)

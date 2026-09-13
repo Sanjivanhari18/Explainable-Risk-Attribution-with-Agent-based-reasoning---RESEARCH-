@@ -119,7 +119,19 @@ def generate_bias_explanation(
 
             # Parse 3 sentences
             explanation = _parse_three_part(response)
-            if verify_explanation(explanation, expected_numbers):
+            passed = verify_explanation(explanation, expected_numbers)
+            try:
+                from src.xbra.utils.sqlite_logger import log_consistency_check
+                log_consistency_check(
+                    investor_id="",
+                    bias_name=bias_name,
+                    passed=passed,
+                    expected=expected_numbers,
+                    full_text=" ".join(explanation.values()),
+                )
+            except Exception:
+                pass
+            if passed:
                 return explanation
             # Failed verification — retry
         except Exception:

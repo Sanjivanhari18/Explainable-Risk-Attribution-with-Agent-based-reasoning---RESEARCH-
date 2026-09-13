@@ -1,0 +1,3 @@
+module,calls,avg_ms,max_ms
+full_pipeline,139,15154.1,56571.2
+test_module,3,12.5,12.5

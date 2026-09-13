@@ -69,6 +69,54 @@ def render_investor_picker() -> None:
             dominant = fused.get("dominant_bias", beh.get("dominant_bias", "—"))
             st.info(f"**Dominant bias:** {dominant}")
 
+        # ── SHAP Feature Attribution ───────────────────────────────────────
+        shap_values = risk.get("shap_values", {}) if risk else {}
+        if shap_values:
+            st.subheader("SHAP Feature Attribution")
+            st.caption("Absolute SHAP contribution of each behavioral feature to risk prediction — 🔴 risk-increasing / 🟢 risk-reducing")
+            try:
+                import pandas as pd
+                shap_df = (
+                    pd.DataFrame.from_dict(shap_values, orient="index", columns=["SHAP"])
+                    .assign(AbsSHAP=lambda d: d["SHAP"].abs())
+                    .sort_values("AbsSHAP", ascending=False)
+                    .reset_index()
+                    .rename(columns={"index": "Feature"})
+                )
+                shap_df["Direction"] = shap_df["SHAP"].apply(lambda v: "🔴 +" if v >= 0 else "🟢 -")
+                shap_df["Value"] = shap_df["SHAP"].apply(lambda v: f"{v:+.5f}")
+                st.dataframe(
+                    shap_df[["Feature", "Direction", "Value", "AbsSHAP"]].rename(
+                        columns={"AbsSHAP": "|SHAP|"}
+                    ),
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "|SHAP|": st.column_config.ProgressColumn(
+                            "|SHAP|", min_value=0,
+                            max_value=float(shap_df["AbsSHAP"].max()),
+                            format="%.5f",
+                        ),
+                    },
+                )
+            except Exception:
+                st.json(shap_values)
+
+        # ── Classifier Confidence ──────────────────────────────────────────
+        conf_per_bias = beh.get("confidence_per_bias", {}) if beh else {}
+        if conf_per_bias:
+            st.subheader("Classifier Confidence")
+            try:
+                import pandas as pd
+                conf_df = pd.DataFrame(
+                    [(k.replace("_", " ").title(), round(v * 100, 1))
+                     for k, v in sorted(conf_per_bias.items(), key=lambda x: -x[1])],
+                    columns=["Bias", "Confidence (%)"],
+                )
+                st.dataframe(conf_df, use_container_width=True, hide_index=True)
+            except Exception:
+                st.json(conf_per_bias)
+
         # ── Risk metrics ───────────────────────────────────────────────────
         st.subheader("Risk Profile")
         if risk:
@@ -88,6 +136,25 @@ def render_investor_picker() -> None:
             d2.metric("R_market",     f"{r_mkt:.1f}%")
             d3.metric("R_interaction",f"{r_int:.1f}%")
             d4.metric("Peer %ile",    f"{peer:.0f}th")
+
+            # ── Regime decomposition (H2) ──────────────────────────────────
+            regime_decomp = risk.get("regime_decomposition", {})
+            if regime_decomp:
+                st.markdown("**Regime-Conditioned Decomposition (H2)**")
+                try:
+                    import pandas as pd
+                    rows = []
+                    for regime, vals in regime_decomp.items():
+                        rows.append({
+                            "Regime": regime.title(),
+                            "R_behavioral (%)": round(vals.get("r_behavioral_pct", 0), 1),
+                            "R_market (%)":     round(vals.get("r_market_pct", 0), 1),
+                            "R_interaction (%)":round(vals.get("r_interaction_pct", 0), 1),
+                        })
+                    regime_df = pd.DataFrame(rows)
+                    st.dataframe(regime_df, use_container_width=True, hide_index=True)
+                except Exception:
+                    st.json(regime_decomp)
 
         # ── Strategy ───────────────────────────────────────────────────────
         if strat:

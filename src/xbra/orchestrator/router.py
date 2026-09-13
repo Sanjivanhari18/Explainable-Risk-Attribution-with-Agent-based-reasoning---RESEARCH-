@@ -21,11 +21,14 @@ INTENT_LABELS = [
 def route_intent(user_query: str) -> str:
     """Classify user_query → one of INTENT_LABELS.
 
-    Falls back to "full_analysis" if the LLM is unavailable.
+    Uses llama3.2:3b if Ollama is available; gracefully falls back to
+    "full_analysis" so the pipeline never crashes on a routing failure.
     """
-    # TODO Phase 2: uncomment when Ollama is running
-    # llm = get_router_llm()
-    # prompt = INTENT_ROUTER_PROMPT.format(user_query=user_query)
-    # response = invoke(llm, prompt)
-    # return parse_intent(response)
-    raise NotImplementedError("Phase 2 — route_intent (needs Ollama running)")
+    try:
+        llm = get_router_llm()
+        prompt = INTENT_ROUTER_PROMPT.format(user_query=user_query)
+        response = invoke(llm, prompt)
+        intent = parse_intent(response)
+        return intent if intent in INTENT_LABELS else "full_analysis"
+    except Exception:
+        return "full_analysis"

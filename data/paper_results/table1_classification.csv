@@ -1,0 +1,7 @@
+class,precision,recall,f1,support
+disposition,1.0,1.0,1.0,10
+herding,1.0,1.0,1.0,10
+loss_averse,1.0,1.0,1.0,10
+mixed,1.0,1.0,1.0,10
+neutral,1.0,1.0,1.0,10
+overconfident,1.0,1.0,1.0,10
